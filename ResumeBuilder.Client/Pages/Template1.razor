@@ -1,0 +1,179 @@
+﻿@page "/template1"
+@inject ResumeService ResumeState
+@inject HttpClient Http
+@inject IJSRuntime JSRuntime
+@implements IDisposable
+
+<div class="container">
+    <div class="left-half">
+        <Form />
+    </div>
+    <div class="right-half">
+        <div class="resume-container">
+
+            <div class="resume-header">
+                @if (!string.IsNullOrEmpty(@ResumeState.CurrentResume.PhotoUrl))
+                {
+                    <img src="@ResumeState.CurrentResume.PhotoUrl" alt="Profile Photo" class="resume-photo" />
+                }
+                @* else *@
+                @* { *@
+                @*     <div class="photo-placeholder"></div> *@
+                @* } *@
+                <div class="resume-title">
+                    <h1>@ResumeState.CurrentResume.FullName</h1>
+                    <h2>@ResumeState.CurrentResume.JobTitle</h2>
+                </div>
+            </div>
+            <div class="flex-container">
+                <div class="resume-left">
+                    @if (!string.IsNullOrEmpty(@ResumeState.CurrentResume.About))
+                    {
+                        <div class="resume-section">
+                            <h3><i class="bi bi-person"></i> ABOUT ME</h3>
+                            <p>@ResumeState.CurrentResume.About</p>
+                        </div>
+                    }
+                    @if (!string.IsNullOrEmpty(@ResumeState.CurrentResume.Email) || !string.IsNullOrEmpty(@ResumeState.CurrentResume.Phone) || !string.IsNullOrEmpty(@ResumeState.CurrentResume.Location))
+                    {
+                        <div class="resume-contacts">
+                            <h3><i class="bi bi-person"></i> CONTACTS </h3>
+                            @if (!string.IsNullOrEmpty(@ResumeState.CurrentResume.Email))
+                            {
+                                <div>
+                                    <img src="images/email.png" alt="email" />
+                                    <i class="bi bi-envelope"></i> @ResumeState.CurrentResume.Email
+                                </div>
+                            }
+                            @if (!string.IsNullOrEmpty(@ResumeState.CurrentResume.Phone))
+                            {
+                                <div>
+                                    <img src="images/phone.png" alt="phone" />
+                                    <i class="bi bi-telephone"></i> @ResumeState.CurrentResume.Phone
+                                </div>
+                            }
+                            @if (!string.IsNullOrEmpty(@ResumeState.CurrentResume.Location))
+                            {
+                                <div>
+                                    <img src="images/location.png" alt="location" />
+                                    <i class="bi bi-geo-alt"></i> @ResumeState.CurrentResume.Location
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+                <div class="resume-right">
+                    @if (!CheckListOnEmpty(@ResumeState.CurrentResume.HardSkills))
+                    {
+                        <div class="resume-section">
+                            <h3><i class="bi bi-code-slash"></i> HARD-SKILLS</h3>
+                            <div class="skills-container">
+                                @foreach (var skill in @ResumeState.CurrentResume.HardSkills.Where(s => !string.IsNullOrWhiteSpace(s)))
+                                {
+                                    <span class="skill-tag">@skill</span>
+                                }
+                            </div>
+                        </div>
+                    }
+                    @if (!CheckListOnEmpty(@ResumeState.CurrentResume.SoftSkills))
+                    {
+                        <div class="resume-section">
+                            <h3><i class="bi bi-people"></i> SOFT-SKILLS </h3>
+                            <div class="skills-container">
+                                @foreach (var skill in @ResumeState.CurrentResume.SoftSkills.Where(s => !string.IsNullOrWhiteSpace(s)))
+                                {
+                                    <span class="skill-tag">@skill</span>
+                                }
+                            </div>
+                        </div>
+                    }
+                    @if (!CheckListOnEmpty(@ResumeState.CurrentResume.Languages))
+                    {
+                        <div class="resume-section">
+                            <h3><i class="bi bi-translate"></i> LANGUAGES </h3>
+                            <div class="skills-container">
+                                @foreach (var lang in @ResumeState.CurrentResume.Languages.Where(l => !string.IsNullOrWhiteSpace(l)))
+                                {
+                                    <span class="skill-tag">@lang</span>
+                                }
+                            </div>
+                        </div>
+                    }
+                    @if (!string.IsNullOrEmpty(@ResumeState.CurrentResume.Education))
+                    {
+                        <div class="resume-section">
+                            <h3><i class="bi bi-book"></i> EDUCATION </h3>
+                            <div class="education-item">
+                                @ResumeState.CurrentResume.Education
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+        <button class="btn-edit" @onclick="NavigateToEdit">
+            <i class="bi bi-pencil"></i> Edit Resume
+        </button>
+    </div>
+</div>
+
+@code {
+
+    private string photoUrl = "images/1.jpg";
+    private string fullName = "John Doe";
+    private string jobTitle = "Frontend Developer";
+    private string about = "My full name is Bushueva Valeria Dmitrievna. I was born in Moscow, Russia in 2002. I'm 11 years old. About my appearance" +
+    "I'm tall and thin (probably), I have big blue eyes and blond hair. About my character, I am very friendly, but only with people that I think are quite good" +
+    "I happen really impatient and curious, but I do not consider it a disadvantage. Do not know whether to write. I think I've told everything about myself";
+    private string email = "example@mail.com";
+    private string phone = "+375 (44) 123-45-67";
+    private string location = "Minsk, Belarus";
+    private List<string> hardSkills = new() { "JavaScript", "HTML/CSS", "Blazor" };
+    private List<string> softSkills = new() { "Teamwork", "Communication" };
+    private List<string> languagesList = new() { "English (B2)", "Russian (Native)" };
+    private string education = "Belarusian State University\nComputer Science, 2015-2019";
+
+    protected override void OnInitialized()
+    {
+        ResumeState.OnChange += StateHasChanged;
+        Console.WriteLine("oninit " + ResumeState.CurrentResume.FullName);
+    }
+
+    public void Dispose()
+    {
+        ResumeState.OnChange -= StateHasChanged;
+    }
+    private bool CheckListOnEmpty(List<string> list)
+    {
+        bool isEmpty = true;
+        if (list.Count == 0) return true;
+        foreach (var el in list)
+        {
+            if (!string.IsNullOrWhiteSpace(el))
+            {
+                isEmpty = false;
+                return isEmpty;
+            }
+        }
+        return isEmpty;
+    }
+
+    private async Task NavigateToEdit()
+    {
+        Console.WriteLine("Отправка данных на сервер...");
+
+        var response = await Http.PostAsJsonAsync(
+            "api/resume/log",
+            ResumeState.CurrentResume
+        );
+
+        if (response.IsSuccessStatusCode)
+        {
+            Console.WriteLine("Данные успешно отправлены!");
+        }
+        else
+        {
+            Console.WriteLine("Ошибка при отправке данных");
+        }
+    }
+}

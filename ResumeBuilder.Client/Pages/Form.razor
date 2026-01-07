@@ -1,0 +1,209 @@
+﻿@page "/form"
+@inject ResumeService ResumeState
+
+<style>
+    .hidden-file-input {
+    display: none;
+    }
+</style>
+
+<div class="form-section">
+    <h2>Fill in your details</h2>
+    <form id="edit-form">
+        <div class="form-group photo-upload">
+            <div class="photo-preview-container">
+                @if (photoUrl != null)
+                {
+                    <button type="button" class="cancel-photo" @onclick="RemovePhoto">
+                        <img src="images/cancel3.png" alt="Cancel photo">
+                    </button>
+                }
+                <div class="photo-preview">
+                    @if (photoUrl != null)
+                    {
+                        <img src="@photoUrl" alt="Фото профиля" />
+                    }
+                    else
+                    {
+                        <div class="photo-placeholder">
+                            <span class="icon">📷</span>
+                            <span>No photo</span>
+                        </div>
+                    }
+                </div>
+            </div>
+            <label class="photo-upload-label">
+                <img src="images/upload.png" alt="Upload photo" />
+                <InputFile id="photo" accept="image/*" OnChange="@HandlePhotoUpload" class="hidden-file-input" />
+            </label>
+
+            @if (!string.IsNullOrEmpty(uploadMessage))
+            {
+                <div class="@messageClass">@uploadMessage</div>
+            }
+        </div>
+        <div class="form-group">
+            <label for="fullname">Full Name:</label>
+            <input type="text" id="fullname" value="@ResumeState.CurrentResume.FullName" @oninput="e => ResumeState.UpdateField(m => m.FullName, e.Value?.ToString())" placeholder="Pavel Durov" />
+            <p>@ResumeState.CurrentResume.FullName</p>
+        </div>
+        <div class="form-group">
+            <label for="job-title">Job Title:</label>
+            <input type="text" id="job-title" value="@ResumeState.CurrentResume.JobTitle" @oninput="e => ResumeState.UpdateField(m => m.JobTitle, e.Value?.ToString())" placeholder="Frontend Developer">
+        </div>
+        <div class="form-group">
+            <label for="about">About Me:</label>
+            <textarea id="about" rows="4" value="@ResumeState.CurrentResume.About" @oninput="e => ResumeState.UpdateField(m => m.About, e.Value?.ToString())" placeholder="Briefly introduce yourself and explain why you are suitable for this vacancy."></textarea>
+        </div>
+        <div class="form-group">
+            <label for="email">Email:</label>
+            <input type="email" id="email" value="@ResumeState.CurrentResume.Email" @oninput="e => ResumeState.UpdateField(m => m.Email, e.Value?.ToString())" placeholder="example@mail.com">
+        </div>
+        <div class="form-group">
+            <label for="phone">Phone:</label>
+            <input type="tel" id="phone" value="@ResumeState.CurrentResume.Phone" @oninput="e => ResumeState.UpdateField(m => m.Phone, e.Value?.ToString())" placeholder="+375 (44) 123-45-67">
+        </div>
+        <div class="form-group">
+            <label for="location">Location:</label>
+            <input type="text" id="location" value="@ResumeState.CurrentResume.Location" @oninput="e => ResumeState.UpdateField(m => m.Location, e.Value?.ToString())" placeholder="City, Country">
+        </div>
+
+        <div class="form-group">
+            <label for="hard1">Hard Skills:</label>
+            @for (int i = 0; i < ResumeState.CurrentResume.HardSkills.Count; i++)
+            {
+                var index = i;
+                <input type="text" id="@($"hard{i}")" value="@ResumeState.CurrentResume.HardSkills[index]" @oninput="e => ResumeState.UpdateListField(m => m.HardSkills, index, e.Value?.ToString())">
+            }
+            <button type="button" @onclick="AddHardSkills">Add More</button>
+        </div>
+        <div class="form-group">
+            <label for="soft1">Soft Skills:</label>
+            @for (int i = 0; i < ResumeState.CurrentResume.SoftSkills.Count; i++)
+            {
+                var index = i;
+                <input type="text" id="@($"soft{i}")" value="@ResumeState.CurrentResume.SoftSkills[index]" @oninput="e => ResumeState.UpdateListField(m => m.SoftSkills, index, e.Value?.ToString())">
+            }
+            <button type="button" @onclick="AddSoftSkills">Add More</button>
+        </div>
+        <div class="form-group">
+            <label for="languages1">Languages:</label>
+            @for (int i = 0; i < ResumeState.CurrentResume.Languages.Count; i++)
+            {
+                var index = i;
+                <input type="text" id="@($"languages{i}")" value="@ResumeState.CurrentResume.Languages[index]" @oninput="e => ResumeState.UpdateListField(m => m.Languages, index, e.Value?.ToString())">
+            }
+            <button type="button" @onclick="AddLanguages">Add More</button>
+        </div>
+        <div class="form-group">
+            <label for="education">Education:</label>
+            <textarea id="education" rows="4" value="@ResumeState.CurrentResume.Education" @oninput="e => ResumeState.UpdateField(m => m.Education, e.Value?.ToString())" placeholder="University, degree, graduation year"></textarea>
+        </div>
+        <button type="submit" @onclick="UpdateResume">Update Resume</button>
+    </form>
+</div>
+
+@code {
+
+    private int currentHard = 1;
+    private int currentSoft = 1;
+    private int languages = 1;
+
+    private string? photoUrl;
+    private string? uploadMessage;
+    private string messageClass = "text-success";
+
+
+    private void AddHardSkills()
+    {
+        // currentHard++;
+        ResumeState.CurrentResume.HardSkills.Add("");
+        ResumeState.NotifyStateChanged();
+    }
+
+    private void AddSoftSkills()
+    {
+        // currentSoft++;
+        ResumeState.CurrentResume.SoftSkills.Add("");
+        ResumeState.NotifyStateChanged();
+    }
+
+    private void AddLanguages()
+    {
+        // languages++;
+        ResumeState.CurrentResume.Languages.Add("");
+        ResumeState.NotifyStateChanged();
+    }
+
+    private void UpdateResume()
+    {
+        // Implementation for updating resume
+        //Console.WriteLine(CurrentResume.FullName);
+    }
+
+
+    private async Task HandlePhotoUpload(InputFileChangeEventArgs e)
+    {
+        uploadMessage = string.Empty;
+
+        try
+        {
+            var file = e.GetMultipleFiles().FirstOrDefault();
+            if (file == null) return;
+
+            if (!file.ContentType.Contains("image"))
+            {
+                uploadMessage = "Please upload an image file";
+                messageClass = "text-danger";
+
+                await Task.Delay(5000);
+                uploadMessage = null;
+                return;
+            }
+            if (file.Size > 1024*500)
+            {
+                uploadMessage = "File size exceeds 500KB limit";
+                messageClass = "text-danger";
+
+                await Task.Delay(5000);
+                uploadMessage = null;
+                return;
+            }
+
+            var buffer = new byte[file.Size];
+            await file.OpenReadStream(2 * 1024 * 1024).ReadAsync(buffer);
+            photoUrl = $"data:{file.ContentType};base64,{Convert.ToBase64String(buffer)}";
+
+            await ResumeState.UpdatePhoto(file);
+
+        }
+        catch (Exception ex)
+        {
+            uploadMessage = $"Error: {ex.Message}";
+            messageClass = "text-danger";
+        }
+
+    }
+    private void RemovePhoto()
+    {
+        photoUrl = null;
+        uploadMessage = null;
+        // Если используете сервис состояния:
+        ResumeState.CurrentResume.PhotoUrl = null;
+        ResumeState.NotifyStateChanged();
+    }
+
+
+    // private void HandleInput(string propertyName)
+    // {
+    //     Принудительно обновляем состояние
+    //     Console.WriteLine("hndlinp FORM: " + ResumeState.CurrentResume.FullName);
+    //     ResumeState.NotifyStateChanged();
+    // }
+
+    private class UploadMessageStyles
+    {
+        // public const string Success = "text-success";
+        public const string Error = "text-danger";
+    }
+}
